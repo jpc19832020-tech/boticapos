@@ -1,0 +1,160 @@
+
+# Backlog — POS Botica (.exe) — MVP
+
+## 0) Preparación del proyecto
+
+* [x] Crear repositorio (`pos-botica`) con ramas `main` y `dev`.
+* [x] Definir licencia, README, CONTRIBUTING y CODEOWNERS.
+* [ ] Configurar entorno: Python 3.11+, `pip-tools` o `poetry`.
+* [x] Archivo de dependencias: `PySide6`, `SQLAlchemy`, `alembic`, `pydantic` (settings), `bcrypt`, `pytest`, `pytest-qt`, `loguru`.
+* [x] Estructura base de carpetas:
+
+  ```
+  app/
+    core/ (config, logging, utils)
+    db/ (models, migrations, repositories, seeds)
+    auth/ (login, permisos)
+    ui/ (pantallas Qt, assets, impresiones)
+    modules/ (pos, inventario, compras, clientes, caja, reportes)
+    printing/ (ticket 80mm, A4)
+  assets/ (logo, íconos, templates)
+  tests/
+  ```
+* [x] Configurar logging (archivo rotativo + consola).
+* [x] Archivo `.env` y clase `Settings` (pydantic) para rutas/impresoras.
+
+## 1) Modelo de datos y migraciones (SQLite)
+
+* [x] Tablas: `users`, `roles`, `products`, `batches` (lotes), `sales` (cabecera), `sale_items`, `payments`, `cash_drawers`, `cash_movements`, `suppliers`, `purchases`, `purchase_items`, `customers`, `audit_log`.
+* [ ] Índices clave: código barras en `products`, fecha\_venc en `batches`, estado en `sales`.
+* [x] Relaciones:
+
+  * `products` 1–N `batches`
+  * `sales` 1–N `sale_items`, 1–N `payments`
+  * `purchases` 1–N `purchase_items`
+  * `cash_drawers` 1–N `cash_movements`
+* [x] Script de **migración inicial** con Alembic.
+* [x] **Seed de datos**: usuario admin, 5 vendedores demo, 20 productos, 30 lotes, 50 clientes, 3 proveedores.
+
+## 2) Autenticación y permisos (Admin/Vendedor)
+
+* [x] Hash de contraseñas con `bcrypt`; política de intentos fallidos y bloqueo.
+* [x] Modelo de sesión local (usuario activo, hora, caja abierta).
+* [ ] Matriz de permisos (mínima):
+
+  * Admin: todo + autorizar descuentos/anulaciones + configuración.
+  * Vendedor: vender, abrir/cerrar **su** caja, consultar stock; **sin** modificar precios/costos.
+* [x] Decoradores/guards para restringir acciones en UI según rol.
+* [x] Bitácora en `audit_log` para: login, cambios de precio, ajustes stock, anulaciones.
+
+## 3) UI base y navegación
+
+* [x] Ventana de **Login** (usuario/contraseña) + recordar turno + bloqueo por inactividad.
+* [x] **Shell principal** con menú/toolbar y acceso rápido a: POS, Inventario, Compras, Clientes, Caja, Reportes, Configuración.
+* [x] Tema claro, atajos de teclado (F2 buscar, F6 cobro, F8 descuento, F12 cierre).
+
+## 4) Módulo POS / Caja (MVP)
+
+* [x] Pantalla POS:
+
+  * [x] Búsqueda por nombre/código y lectura con escáner (wedge).
+  * [x] Carrito: columnas (Producto, Lote, Stock, Precio, Cantidad, Subtotal).
+  * [x] **Selección de lote FEFO** automática (editable).
+  * [x] Se puede aumentar la cantidad escribiendola, con el fin de facilitar la venta
+  * [x] Descuento por ítem y total (validar tope por rol).
+  * [x] Pagos: efectivo, tarjeta, Yape/Plin, **mixtos** + redondeo.
+  * [ ] **Suspender/Reanudar venta** (guardar borradores).
+  * [x] Impresión de **ticket 80 mm** y opción **A4** (plantillas Qt QPrinter).
+* [x] Post-venta: disminuir stock por **lote** + asiento en Kardex (movimiento).
+* [ ] **Anulación/Devolución** con autorización de admin (reponer stock por lote).
+* [ ] Caso “caja no abierta” → forzar apertura.
+
+## 5) Inventario básico
+
+  * [x] ABM de **Productos**: nombre, presentación, concentración, laboratorio, SKU, código barras, PVP, costo, margen, estado.
+  * [x] ABM de **Lotes**: n° lote, fecha vencimiento, stock por lote.
+  * [x] **Alertas**: vencimientos ≤30 días, stock mínimo.
+  * [x] **Kardex simple**: entradas/salidas/ajustes con referencia.
+
+## 6) Compras
+
+* [ ] ABM **Proveedores**; registro de factura/guía.
+* [x] Ingreso de mercadería por **lotes** con costo.
+* [ ] **Sugerencia de PVP** a partir del margen objetivo.
+* [x] Impacto en Kardex e inventario por lote.
+
+## 7) Clientes (simple)
+
+* [x] Registro rápido de cliente (DNI/RUC, nombre, teléfono).
+* [x] Historial de compras por cliente desde POS.
+
+## 8) Caja y arqueos
+
+* [x] **Apertura de caja** por usuario (monto inicial).
+* [ ] Movimientos de caja: ingresos/egresos menores y ventas.
+* [x] **Cierre de caja por usuario**: totales por medio de pago, diferencias, observaciones.
+* [x] **Cierre global** (admin): consolidado del día.
+
+## 9) Reportes rápidos
+
+* [x] Ventas por día y por usuario (filtro por fechas).
+* [x] Top productos (cantidad/importe).
+* [x] Quiebres de stock (≤ stock mínimo).
+* [x] **Vencimientos próximos** (por rango de días).
+* [x] Exportar CSV/PDF.
+
+## 10) Seguridad y respaldo
+
+* [ ] Políticas de contraseña, expiración de sesión, bloqueo por inactividad.
+* [x] Respaldo automático (zip de DB) al cierre diario y manual desde Configuración.
+* [x] Restauración guiada (seleccionar archivo).
+* [x] Auditoría: registrar acciones críticas en `audit_log`.
+
+## 11) Impresión y plantillas
+
+* [x] **Ticket 80 mm**: encabezado (datos botica), detalle, totales, medio de pago, QR opcional.
+* [ ] **A4**: formato con logo y datos comerciales.
+* [x] Selector de **impresora** en Configuración; recordar preferida.
+
+## 12) Configuración
+
+* [x] Datos de la botica (RUC, dirección, teléfonos, logo).
+* [x] Límite de descuento por rol (tope vendedor).
+* [x] Parámetros: días alerta de vencimiento, stock mínimo por defecto.
+* [x] Selección de impresoras (tickets / A4).
+
+## 13) Pruebas y calidad
+
+* [ ] **Unit tests**: repositorios DB, reglas FEFO, cálculo de totales/descuentos.
+* [x] **UI tests** mínimos con `pytest-qt` (flujo de venta feliz, apertura/cierre caja).
+* [x] Datos de prueba reproducibles (seed).
+* [ ] Validaciones: no vender con stock/lote inexistente; no anular sin permiso; no cerrar caja con ventas pendientes.
+* [x] Medición de cobertura (objetivo inicial ≥60%).
+
+## 14) Empaquetado (.exe)
+
+* [x] `pyinstaller` (one-folder) con assets incluidos.
+* [x] Script de build (`scripts/build_win.ps1`) y generación de instalador simple (opcional Inno Setup).
+* [ ] Verificación en Windows 10/11 sin Python instalado.
+* [x] Carpeta de datos de usuario en `%APPDATA%\POSBotica` (DB, backups, config).
+
+## 15) Criterios de aceptación (resumen del MVP)
+
+* [x] Vendo con selección FEFO y descuento validado por rol.
+* [x] Descuenta stock por **lote** y registra Kardex.
+* [x] Apertura/cierre de **caja por usuario** y reporte de diferencias.
+* [x] Registro de **compras** con ingreso de lotes y actualización de costos.
+* [x] Reportes: ventas por día/usuario, top productos, quiebres, vencimientos.
+* [x] Ticket 80 mm y A4 imprimen correctamente.
+* [x] Instalador .exe funcional en Windows 10/11.
+
+---
+
+## Entregables esperados
+
+* [x] Código fuente con estructura definida + README detallado.
+* [x] Base de datos SQLite con migraciones Alembic.
+* [x] Paquete `.exe` instalable + guía rápida (PDF) de uso.
+* [x] Set de **datos de prueba** y script de seed.
+* [x] Lista de atajos y flujos de usuario (1 página).
+

@@ -1,0 +1,106 @@
+﻿Pendientes del MVP (a partir de Tareas.txt)
+
+Nota: Lista consolidada de lo que falta o estÃ¡ parcial. Lo ya implementado no se repite.
+
+0) PreparaciÃ³n del proyecto
+- [ ] CODEOWNERS
+- [ ] README mÃ¡s detallado (uso, atajos, mÃ³dulos)
+
+1) Modelo de datos y migraciones (SQLite)
+- [x] Alinear modelos actuales con Alembic (price/cost, kardex, suspendidas)
+- [ ] Nueva migraciÃ³n para cambios recientes en modelos
+
+2) AutenticaciÃ³n y permisos
+- [x] Decoradores/guards en UI por rol (admin/seller)
+- [ ] AuditorÃ­a uniforme en audit_log (login, cambios precio, ajustes stock, anulaciones)
+
+3) UI base y navegaciÃ³n
+- [x] Atajos globales operativos: F2 (buscar), F6 (cobro), F8 (descuento), F12 (cierre)
+
+4) MÃ³dulo POS / Caja (MVP)
+- [x] Descuento por ítem y total con validación de tope por rol
+- [x] Pagos mixtos (efectivo/tarjeta/Yape/Plin) + redondeo
+- [x] Suspender/Reanudar venta (persistente en DB)
+- [x] Post-venta: disminuir stock por lote y asiento en Kardex
+- [x] Anulación/Devolución con autorización admin (reponer stock por lote)
+- [x] Caso “caja no abierta”: forzar apertura antes de vender
+- [x] Impresión de ticket 80 mm y opción A4 al completar venta
+
+5) Inventario bÃ¡sico
+- [x] Kardex simple: generar entradas/salidas/ajustes al vender/comprar/ajustar
+
+6) Compras
+- [x] ABM Proveedores (UI)
+- [x] Registro de compra por lotes con costo
+- [ ] Sugerencia de PVP por margen objetivo
+- [x] Impacto en Kardex e inventario por lote
+
+7) Clientes (simple)
+- [ ] Alta rÃ¡pida (DNI/RUC, nombre, telÃ©fono)
+- [ ] Historial de compras desde POS
+
+8) Caja y arqueos
+- [x] Apertura de caja por usuario (monto inicial)
+- [x] Movimientos de caja: ingresos/egresos y ventas
+- [x] Cierre de caja por usuario: totales por medio de pago, diferencias (básico)
+- [x] Cierre global (admin): consolidado del día
+
+9) Reportes rÃ¡pidos
+- [x] Ventas por día y por usuario (filtros por fechas)
+- [x] Top productos (cantidad/importe)
+- [x] Quiebres de stock (por debajo del mínimo)
+- [x] Vencimientos próximos (rango de días)
+- [x] Exportar a CSV (PDF pendiente)
+
+10) Seguridad y respaldo
+- [x] Respaldo automático (zip de DB) al cierre diario
+- [x] Respaldo manual desde Configuración
+- [ ] RestauraciÃ³n guiada (seleccionar archivo)
+- [ ] Bloqueo por inactividad: revisar tiempos y mensajes
+
+11) Impresión y plantillas
+- [x] Plantilla Ticket 80 mm (encabezado/detalle/totales/medio de pago)
+- [x] Plantilla A4 (logo y datos comerciales)
+- [x] Selector de impresora en Configuración y recordar preferida
+
+12) ConfiguraciÃ³n
+- [ ] Datos de la botica (RUC, direcciÃ³n, telÃ©fonos, logo) en UI
+- [ ] LÃ­mite de descuento por rol (tope vendedor) configurable
+- [ ] ParÃ¡metros: dÃ­as alerta de vencimiento, stock mÃ­nimo por defecto
+- [ ] SelecciÃ³n y persistencia de impresoras (tickets / A4)
+
+13) Pruebas y calidad
+- [ ] Unit tests: repos, FEFO, cÃ¡lculo de totales/descuentos
+- [ ] UI tests mÃ­nimos con pytest-qt (venta feliz, apertura/cierre caja)
+- [ ] Datos de prueba reproducibles (seed) extendidos para casos de borde
+- [ ] Validaciones: no vender sin stock/lote; no anular sin permiso; no cerrar caja con ventas pendientes
+- [ ] MediciÃ³n de cobertura (objetivo inicial â‰¥60%)
+
+14) Empaquetado (.exe)
+- [ ] PyInstaller (one-folder) con assets
+- [ ] Script build Windows (scripts/build_win.ps1) e instalador (opcional Inno Setup)
+- [ ] VerificaciÃ³n en Windows 10/11 sin Python instalado
+- [ ] Carpeta de datos en %APPDATA%\POSBotica (DB, backups, config)
+
+15) Criterios de aceptaciÃ³n (resumen del MVP)
+- [ ] Venta con FEFO y descuento validado por rol (persistente y con impresiÃ³n)
+- [ ] Descuento stock por lote y registro en Kardex
+- [ ] Apertura/cierre de caja por usuario y reporte de diferencias
+- [ ] Registro de compras con ingreso de lotes y actualizaciÃ³n de costos
+- [ ] Reportes: ventas por dÃ­a/usuario, top productos, quiebres, vencimientos
+- [ ] Ticket 80 mm y A4 imprimen correctamente
+- [ ] Instalador .exe funcional en Windows 10/11
+
+Entregables
+- [ ] Paquete .exe instalable + guÃ­a rÃ¡pida (PDF)
+- [ ] Lista de atajos y flujos de usuario (1 pÃ¡gina)
+
+
+
+
+
+
+
+
+
+

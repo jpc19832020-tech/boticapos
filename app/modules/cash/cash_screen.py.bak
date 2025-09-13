@@ -1,0 +1,149 @@
+﻿from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QMessageBox
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QDoubleValidator
+from sqlalchemy.orm import Session
+from app.db.models import CashDrawer
+from app.core.session_manager import session_manager
+from app.core.logging import logger
+import datetime
+
+class CashScreen(QDialog):
+    def __init__(self, db_session: Session, parent=None):
+        super().__init__(parent)
+        self.db_session = db_session
+        self.setModal(True)
+        self.setWindowTitle("GestiÃ³n de Caja")
+        self.setGeometry(200, 200, 300, 150)
+        self.mode = "open_drawer" # Default mode
+        self.setup_ui()
+
+    def set_mode(self, mode: str):
+        self.mode = mode
+        if self.mode == "open_drawer":
+            self.setWindowTitle("Abrir Caja")
+            self.amount_label.setText("Monto Inicial:")
+            self.action_button.setText("Abrir Caja")
+        elif self.mode == "close_drawer":
+            self.setWindowTitle("Cerrar Caja")
+            self.amount_label.setText("Monto Final:")
+            self.action_button.setText("Cerrar Caja")
+        # Add other modes as needed (e.g., "cash_movement")
+
+    def setup_ui(self):
+        main_layout = QVBoxLayout()
+        main_layout.setAlignment(Qt.AlignCenter)
+
+        amount_layout = QHBoxLayout()
+        self.amount_label = QLabel("Monto:")
+        self.amount_input = QLineEdit()
+        self.amount_input.setPlaceholderText("Ingrese el monto")
+        self.amount_input.setValidator(QDoubleValidator(0.00, 999999.99, 2)) # Allow only valid currency
+        amount_layout.addWidget(self.amount_label)
+        amount_layout.addWidget(self.amount_input)
+        main_layout.addLayout(amount_layout)
+
+        self.action_button = QPushButton("Realizar AcciÃ³n")
+        self.action_button.clicked.connect(self.perform_action)
+        main_layout.addWidget(self.action_button)
+
+        self.setLayout(main_layout)
+
+    def perform_action(self):
+        amount_text = self.amount_input.text()
+        if not amount_text:
+            QMessageBox.warning(self, "Error", "Por favor, ingrese un monto.")
+            return
+
+        try:
+            amount = float(amount_text)
+        except ValueError:
+            QMessageBox.warning(self, "Error", "Monto invÃ¡lido. Por favor, ingrese un nÃºmero.")
+            return
+
+        if self.mode == "open_drawer":
+            self.open_cash_drawer(amount)
+        elif self.mode == "close_drawer":
+            self.close_cash_drawer(amount)
+        # Add other mode actions
+
+    def open_cash_drawer(self, amount: float):
+        current_user = session_manager.get_current_user()
+        if not current_user:
+            QMessageBox.critical(self, "Error de SesiÃ³n", "No hay un usuario activo.")
+            return
+
+        # Check if user already has an open cash drawer
+        existing_drawer = self.db_session.query(CashDrawer).filter_by(user_id=current_user.id, status="open").first()
+        if existing_drawer:
+            QMessageBox.warning(self, "Caja Abierta", "Ya tiene una caja abierta. CiÃ©rrela antes de abrir una nueva.")
+            return
+
+        new_cash_drawer = CashDrawer(
+            user_id=current_user.id,
+            opening_amount=amount,
+            opening_date=datetime.datetime.now(),
+            status="open"
+        )
+        self.db_session.add(new_cash_drawer)
+        try:
+            self.db_session.commit()
+            session_manager.set_active_cash_drawer(new_cash_drawer)
+            QMessageBox.information(self, "Ã‰xito", f"Caja abierta con S/ {amount:.2f}.")
+            logger.info(f"Caja abierta por {current_user.username} con S/ {amount:.2f}.")
+            self.accept() # Close dialog with Accepted result
+        except Exception as e:
+            self.db_session.rollback()
+            QMessageBox.critical(self, "Error", f"Error al abrir la caja: {e}")
+            logger.error(f"Error al abrir la caja: {e}")
+
+    def close_cash_drawer(self, amount: float):
+        current_user = session_manager.get_current_user()
+        if not current_user:
+            QMessageBox.critical(self, "Error de SesiÃ³n", "No hay un usuario activo.")
+            return
+
+        active_drawer = self.db_session.query(CashDrawer).filter_by(user_id=current_user.id, status="open").first()
+        if not active_drawer:
+            QMessageBox.warning(self, "Caja No Abierta", "No tiene una caja abierta para cerrar.")
+            return
+
+        active_drawer.closing_amount = amount
+        active_drawer.closing_date = datetime.datetime.now()
+        active_drawer.status = "closed"
+        self.db_session.add(active_drawer)
+        try:
+            self.db_session.commit()
+            session_manager.set_active_cash_drawer(None) # Clear active cash drawer
+            QMessageBox.information(self, "Ã‰xito", f"Caja cerrada con S/ {amount:.2f}.")
+            logger.info(f"Caja cerrada por {current_user.username} con S/ {amount:.2f}.")
+            self.accept() # Close dialog with Accepted result
+        except Exception as e:
+            self.db_session.rollback()
+            QMessageBox.critical(self, "Error", f"Error al cerrar la caja: {e}")
+            logger.error(f"Error al cerrar la caja: {e}")
+
+if __name__ == "__main__":
+    app = QApplication([])
+    # Example usage:
+    # from app.db.models import Base, User, Role
+    # from sqlalchemy import create_engine
+    # from sqlalchemy.orm import sessionmaker
+    # from app.core.config import settings
+    #
+    # engine = create_engine(settings.DATABASE_URL)
+    # Base.metadata.bind = engine
+    # DBSession = sessionmaker(bind=engine)
+    # db_session = DBSession()
+    #
+    # # Assuming an admin user exists for testing
+    # admin_user = db_session.query(User).filter_by(username="admin").first()
+    # if admin_user:
+    #     session_manager.start_session(admin_user)
+    #
+    # cash_dialog = CashScreen(db_session)
+    # cash_dialog.set_mode("open_drawer")
+    # cash_dialog.exec()
+    #
+    # cash_dialog.set_mode("close_drawer")
+    # cash_dialog.exec()
+    app.exec()

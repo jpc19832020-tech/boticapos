@@ -1,0 +1,197 @@
+﻿from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QStackedWidget, QToolBar, QStatusBar, QSizePolicy
+from PySide6.QtCore import Qt, QTimer, QEvent
+from PySide6.QtGui import QAction, QIcon
+from PySide6.QtCore import QSize
+from PySide6.QtWidgets import QStyle
+from app.core.session_manager import session_manager
+from app.core.logging import logger
+from app.auth.permissions import has_permission
+
+# Placeholder for different modules/screens
+class POSScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Pantalla de Punto de Venta (POS)"))
+        self.setLayout(layout)
+
+class InventoryScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Pantalla de Inventario"))
+        self.setLayout(layout)
+
+class PurchasesScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Pantalla de Compras"))
+        self.setLayout(layout)
+
+class CustomersScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Pantalla de Clientes"))
+        self.setLayout(layout)
+
+class CashScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Pantalla de Caja"))
+        self.setLayout(layout)
+
+class ReportsScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Pantalla de Reportes"))
+        self.setLayout(layout)
+
+class ConfigurationScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Pantalla de ConfiguraciÃ³n"))
+        self.setLayout(layout)
+
+class MainShell(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("POS Botica")
+        self.setGeometry(100, 100, 1024, 768)
+
+        self.central_widget = QWidget()
+        self.setCentralWidget(self.central_widget)
+        self.main_layout = QVBoxLayout(self.central_widget)
+
+        self.stacked_widget = QStackedWidget()
+        self.main_layout.addWidget(self.stacked_widget)
+
+        self._setup_screens()
+        self._setup_toolbar()
+        self._setup_statusbar()
+        self._setup_inactivity_timer()
+
+        self.update_ui_for_user()
+
+    def _setup_screens(self):
+        self.pos_screen = POSScreen()
+        self.inventory_screen = InventoryScreen()
+        self.purchases_screen = PurchasesScreen()
+        self.customers_screen = CustomersScreen()
+        self.cash_screen = CashScreen()
+        self.reports_screen = ReportsScreen()
+        self.configuration_screen = ConfigurationScreen()
+
+        self.stacked_widget.addWidget(self.pos_screen)
+        self.stacked_widget.addWidget(self.inventory_screen)
+        self.stacked_widget.addWidget(self.purchases_screen)
+        self.stacked_widget.addWidget(self.customers_screen)
+        self.stacked_widget.addWidget(self.cash_screen)
+        self.stacked_widget.addWidget(self.reports_screen)
+        self.stacked_widget.addWidget(self.configuration_screen)
+
+    def _setup_toolbar(self):
+        toolbar = self.addToolBar("Main Toolbar")
+        toolbar.setIconSize(QSize(32, 32)) # Example icon size
+
+        # POS Action
+        pos_action = QAction(QIcon(), "POS", self)
+        pos_action.triggered.connect(lambda: self.stacked_widget.setCurrentWidget(self.pos_screen))
+        toolbar.addAction(pos_action)
+
+        # Inventory Action
+        inventory_action = QAction(QIcon(), "Inventario", self)
+        inventory_action.triggered.connect(lambda: self.stacked_widget.setCurrentWidget(self.inventory_screen))
+        toolbar.addAction(inventory_action)
+
+        # Purchases Action
+        purchases_action = QAction(QIcon(), "Compras", self)
+        purchases_action.triggered.connect(lambda: self.stacked_widget.setCurrentWidget(self.purchases_screen))
+        toolbar.addAction(purchases_action)
+
+        # Customers Action
+        customers_action = QAction(QIcon(), "Clientes", self)
+        customers_action.triggered.connect(lambda: self.stacked_widget.setCurrentWidget(self.customers_screen))
+        toolbar.addAction(customers_action)
+
+        # Cash Action
+        cash_action = QAction(QIcon(), "Caja", self)
+        cash_action.triggered.connect(lambda: self.stacked_widget.setCurrentWidget(self.cash_screen))
+        toolbar.addAction(cash_action)
+
+        # Reports Action
+        reports_action = QAction(QIcon(), "Reportes", self)
+        reports_action.triggered.connect(lambda: self.stacked_widget.setCurrentWidget(self.reports_screen))
+        toolbar.addAction(reports_action)
+
+        # Configuration Action
+        config_action = QAction(QIcon(), "ConfiguraciÃ³n", self)
+        config_action.triggered.connect(lambda: self.stacked_widget.setCurrentWidget(self.configuration_screen))
+        toolbar.addAction(config_action)
+
+        # Spacer to push user info to the right
+        spacer = QWidget()
+        spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        toolbar.addWidget(spacer)
+
+        # User Info
+        self.user_label = QLabel("")
+        toolbar.addWidget(self.user_label)
+
+        # Logout Action
+        logout_action = QAction(QIcon(), "Cerrar SesiÃ³n", self)
+        logout_action.triggered.connect(self.logout)
+        toolbar.addAction(logout_action)
+
+    def _setup_statusbar(self):
+        self.statusBar().showMessage("Listo")
+
+    def _setup_inactivity_timer(self):
+        self.inactivity_timer = QTimer(self)
+        self.inactivity_timer.timeout.connect(self._check_inactivity)
+        self.inactivity_timer.start(settings.LOCKOUT_TIME_MINUTES * 60 * 1000) # Convert minutes to milliseconds
+
+    def _check_inactivity(self):
+        # This is a simplified check. A more robust solution would track actual user activity.
+        # For now, if the timer times out, we consider the user inactive.
+        logger.info("Inactividad detectada. Cerrando sesiÃ³n.")
+        QMessageBox.information(self, "Inactividad", "SesiÃ³n cerrada por inactividad.")
+        self.logout()
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.ActivationChange:
+            if self.isActiveWindow():
+                # Reset timer when window becomes active
+                self.inactivity_timer.stop()
+                self.inactivity_timer.start(settings.LOCKOUT_TIME_MINUTES * 60 * 1000) # Restart with full duration
+        super().changeEvent(event)
+
+    def update_ui_for_user(self):
+        user = session_manager.get_current_user()
+        if user:
+            self.user_label.setText(f"Usuario: {user.username} ({user.role.name})")
+            # Enable/disable UI elements based on permissions
+            # Example:
+            # self.findChild(QAction, "can_modify_prices_costs").setEnabled(
+            #     has_permission("can_modify_prices_costs")
+            # )
+        else:
+            self.user_label.setText("No hay sesiÃ³n activa")
+            # Disable all UI elements if no user
+
+    def logout(self):
+        logger.info(f"Usuario {session_manager.get_current_user().username if session_manager.get_current_user() else 'N/A'} ha cerrado sesiÃ³n.")
+        session_manager.end_session()
+        self.close()
+        # Re-open login window (handled by main.py)
+
+if __name__ == "__main__":
+    app = QApplication([])
+    # In a real application, MainShell would be shown after successful login
+    main_shell = MainShell()
+    main_shell.show()
+    app.exec()

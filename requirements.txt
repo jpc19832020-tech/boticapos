@@ -1,0 +1,10 @@
+PySide6
+SQLAlchemy
+alembic
+pydantic
+pydantic-settings
+bcrypt
+pytest
+pytest-qt
+loguru
+reportlab
